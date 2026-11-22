@@ -1,0 +1,10 @@
+[package]
+name = "cnc_host"
+version = "0.1.0"
+edition = "2024"
+description = "Reference solution: G-code -> interpreter -> motion planner -> step segments -> microcontroller"
+
+[dependencies]
+# Talks to the microcontroller over USB-serial.
+# default-features = false avoids needing libudev headers if you later build this on a Raspberry Pi / Linux.
+serialport = { version = "4", default-features = false }
