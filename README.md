@@ -1,4 +1,4 @@
-# Daemon Compiler: a CNC controller in Rust, built in a week
+# Weaver Compiler: a CNC controller in Rust, built in a week
 
 G-code in → motion planned on the PC (Rust) → timed step segments over USB → microcontroller
 (Arduino C++) → STEP/DIR pulses → motors.
