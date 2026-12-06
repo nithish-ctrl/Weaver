@@ -32,7 +32,7 @@ pub struct Block {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParseErrorKind {
     /// A character that can't start a word or a comment, e.g. `#` or `$`.
-    UnexpectedChar(char),
+    UnExpectedChar(char),
     /// A letter with no number after it, e.g. `G1 X`.
     MissingNumber(char),
     /// Something number-like that isn't a valid number, e.g. `1.2.3`.
@@ -51,7 +51,7 @@ impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "line {}: ", self.line_no)?;
         match &self.kind {
-            ParseErrorKind::UnexpectedChar(c) => write!(f, "unexpected character `{c}`"),
+            ParseErrorKind::UnExpectedChar(c) => write!(f, "unexpected character `{c}`"),
             ParseErrorKind::MissingNumber(l) => write!(f, "letter `{l}` has no number after it"),
             ParseErrorKind::BadNumber(s) => write!(f, "`{s}` is not a valid number"),
             ParseErrorKind::UnclosedComment => write!(f, "comment `(` is never closed with `)`"),
@@ -85,14 +85,78 @@ impl std::error::Error for ParseError {}
 ///
 /// Think first: what should `G1 X` return? `G1 X-`? `X 10` (space before the number)?
 pub fn parse_line(line: &str, line_no: usize) -> Result<Option<Block>, ParseError> {
-    todo!("Day 1: split one line into words")
+    let chars: Vec<char> = line.chars().collect();
+    let mut i = 0;
+    let mut words = Vec::new();
+
+    while i < chars.len() {
+        match chars[i] {
+            ' ' | '\t' | '%' => {
+                i += 1;
+            }
+            ';' => {
+                break;
+            }
+            '(' => {
+                i += 1;
+                while i < chars.len() && chars[i] != ')' {
+                    i += 1;
+                }
+                if i == chars.len() {
+                    return Err(ParseError {
+                        line_no, 
+                        kind : ParseErrorKind::UnclosedComment,
+                    })
+                }
+            }
+            c if c.is_ascii_alphabetic() => {
+                let letter = c.to_ascii_uppercase();
+                i += 1;
+                let start = i;
+                while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.' || chars[i] == '+' || chars[i] == '-') {
+                    i += 1;
+                }
+                if start == i {
+                    return Err(ParseError {
+                        line_no,
+                        kind: ParseErrorKind::MissingNumber(letter),
+                    });
+                }
+                let number_str: String = chars[start..i].iter().collect();
+                let value: f64 = number_str.parse().map_err(|_| ParseError {
+                    line_no,
+                    kind: ParseErrorKind::BadNumber(chars[start..i].iter().collect()),
+                })?;
+                if letter != 'N' {
+                    words.push(Word { letter, value});
+                }
+            }
+            c => {
+                return Err(ParseError {
+                    line_no,
+                    kind: ParseErrorKind::UnExpectedChar(c),
+                })
+            }
+        }
+    }
+    if words.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(Block {line_no, words}))
+    }
 }
 
 /// Parse a whole file. Call `parse_line` for every line (`text.lines().enumerate()`,
 /// remembering line numbers start at 1), keep only the `Some` blocks, and stop at the
 /// first error (that's exactly what `?` does).
 pub fn parse_program(text: &str) -> Result<Vec<Block>, ParseError> {
-    todo!("Day 1: parse every line")
+    let mut blocks = Vec::new();
+    for (line_no, line) in text.lines().enumerate(){
+        if let Some(block) = parse_line(line, line_no + 1)? {
+            blocks.push(block);
+        }
+    }
+    Ok(blocks)
 }
 
 // ======================= TESTS: this is the specification. Make them pass! =======================
@@ -185,7 +249,7 @@ mod tests {
     #[test]
     fn error_unexpected_char() {
         let e = parse_line("G1 #5", 1).unwrap_err();
-        assert_eq!(e.kind, ParseErrorKind::UnexpectedChar('#'));
+        assert_eq!(e.kind, ParseErrorKind::UnExpectedChar('#'));
     }
 
     #[test]
